@@ -97,7 +97,7 @@ def _dependency_references(
     if not isinstance(bound, _Depends):
         return
 
-    depends = cast("_Depends[Any]", bound)
+    depends: _Depends[Any] = bound
     for parameter, inner in get_dependency_parameters(depends.factory).items():
         if parameter not in depends.bindings:
             yield from _dependency_references(depends.factory, parameter, inner)

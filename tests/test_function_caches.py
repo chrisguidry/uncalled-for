@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import functools
 import gc
 import inspect
+import types
 import weakref
 from typing import Annotated, Any
+
+import cloudpickle  # pyright: ignore[reportMissingTypeStubs]
+import pytest
 
 from uncalled_for import (
     Dependency,
@@ -131,3 +136,89 @@ def test_popping_a_bound_method_clears_its_cached_signature() -> None:
     assert introspection._signature_cache.pop(method, None) is cached  # pyright: ignore[reportPrivateUsage]
 
     assert get_signature(method) is not cached
+
+
+ANNOTATED_WITH_A_CLASS = """
+class Settings:
+    def describe(self) -> str: ...
+
+
+def tool(settings: Settings) -> None: ...
+"""
+
+DEPENDS_ON_A_MODULE_FUNCTION = """
+from uncalled_for import Depends
+
+
+def get_value() -> int: ...
+
+
+def tool(value: int = Depends(get_value)) -> None: ...
+"""
+
+
+def _load_and_drop(source: str) -> weakref.ref[Any]:
+    module = types.ModuleType("plugin")
+    # dont_inherit keeps this file's ``from __future__ import annotations`` out
+    # of the plugin, so its annotations are evaluated as a plain module's are.
+    exec(compile(source, "plugin.py", "exec", dont_inherit=True), module.__dict__)
+    get_dependency_parameters(module.tool)
+    return weakref.ref(module.tool)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        pytest.param(ANNOTATED_WITH_A_CLASS, id="annotated with a class"),
+        pytest.param(DEPENDS_ON_A_MODULE_FUNCTION, id="depends on a module function"),
+    ],
+)
+def test_a_dropped_module_is_collected_when_its_signature_refers_back_to_it(
+    source: str,
+) -> None:
+    """A cached signature can reach the function's own module namespace, through
+    an annotated class's methods or a dependency function's ``__globals__``."""
+    tool = _load_and_drop(source)
+    gc.collect()
+
+    assert tool() is None
+
+
+def test_a_wrapper_does_not_read_the_signature_of_the_function_it_wraps() -> None:
+    def wrapped(x: int) -> None: ...
+
+    get_signature(wrapped)
+
+    @functools.wraps(wrapped)
+    def wrapper(y: str) -> None: ...
+
+    del wrapper.__wrapped__  # pyright: ignore[reportAttributeAccessIssue]
+
+    assert list(get_signature(wrapper).parameters) == ["y"]
+    assert list(get_signature(wrapped).parameters) == ["x"]
+
+
+def test_a_cached_function_survives_cloudpickle() -> None:
+    def handler(x: int) -> None: ...
+
+    get_signature(handler)
+    restored = cloudpickle.loads(cloudpickle.dumps(handler))  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
+
+    assert list(get_signature(restored).parameters) == ["x"]  # pyright: ignore[reportUnknownArgumentType]
+
+
+def test_popping_an_uncached_function_returns_the_default() -> None:
+    def my_func(x: int) -> None: ...
+
+    assert introspection._signature_cache.pop(my_func, None) is None  # pyright: ignore[reportPrivateUsage]
+
+
+class Callback:
+    def __call__(self, owner: object, x: int) -> None: ...
+
+
+def test_a_method_bound_to_a_callable_instance_is_cached() -> None:
+    method = types.MethodType(Callback(), object())
+
+    assert get_signature(method) is get_signature(method)
+    assert introspection._signature_cache.pop(method, None) is not None  # pyright: ignore[reportPrivateUsage]
