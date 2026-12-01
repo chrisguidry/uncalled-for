@@ -9,7 +9,7 @@ from contextvars import ContextVar
 from typing import Any, cast
 
 from .base import Dependency, Provider
-from .introspection import get_dependency_parameters, get_signature
+from .introspection import _callable_name, get_dependency_parameters, get_signature
 
 _stack: ContextVar[AsyncExitStack] = ContextVar("uncalled_for_stack")
 
@@ -52,7 +52,7 @@ class Frame:
         if name in self.resolving:
             chain = " -> ".join([*self.resolving, name])
             raise CycleError(
-                f"Circular argument reference in {self.function.__qualname__}: {chain}"  # ty: ignore[missing-attribute]
+                f"Circular argument reference in {_callable_name(self.function)}: {chain}"
             )
 
         if name in self.provided:
@@ -60,7 +60,7 @@ class Frame:
 
         if provided_only:
             raise LookupError(
-                f"{self.function.__qualname__} received no argument named {name!r}"  # ty: ignore[missing-attribute]
+                f"{_callable_name(self.function)} received no argument named {name!r}"
             )
 
         if name in self.failures:
@@ -73,11 +73,11 @@ class Frame:
             parameter = get_signature(self.function).parameters.get(name)
             if parameter is None:
                 raise LookupError(
-                    f"{self.function.__qualname__} has no parameter named {name!r}"  # ty: ignore[missing-attribute]
+                    f"{_callable_name(self.function)} has no parameter named {name!r}"
                 )
             if parameter.default is inspect.Parameter.empty:
                 raise LookupError(
-                    f"{self.function.__qualname__} received no value for "  # ty: ignore[missing-attribute]
+                    f"{_callable_name(self.function)} received no value for "
                     f"parameter {name!r}"
                 )
             return parameter.default

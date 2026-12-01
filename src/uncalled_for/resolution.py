@@ -119,13 +119,17 @@ def without_dependencies(function: Callable[..., Any]) -> Callable[..., Any]:
                 return await function(**all_kwargs)
             return function(**all_kwargs)
 
-    wrapper.__name__ = function.__name__  # ty: ignore[missing-attribute]
+    # A callable object, such as a ``functools.partial`` or an instance of a
+    # class with ``__call__``, has no ``__name__`` or ``__annotations__`` of its
+    # own, so the wrapper takes its class's name and reads its annotations
+    # from the signature, which every callable has.
+    wrapper.__name__ = getattr(function, "__name__", type(function).__name__)
     wrapper.__doc__ = function.__doc__
     wrapper.__signature__ = new_signature  # ty: ignore[missing-attribute]
     wrapper.__annotations__ = {
-        k: v
-        for k, v in function.__annotations__.items()
-        if k not in dependency_names and k != "return"
-    } | {parameter.name: parameter.annotation for parameter in referenced}
+        parameter.name: parameter.annotation
+        for parameter in new_signature.parameters.values()
+        if parameter.annotation is not inspect.Parameter.empty
+    }
 
     return wrapper

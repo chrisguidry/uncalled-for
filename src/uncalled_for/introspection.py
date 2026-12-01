@@ -28,6 +28,15 @@ def get_signature(function: Callable[..., object]) -> inspect.Signature:
     return signature
 
 
+def _callable_name(function: Callable[..., object]) -> str:
+    """The name that an error message gives *function*.
+
+    A callable object, such as a ``functools.partial`` or an instance of a
+    class with ``__call__``, has no ``__qualname__``, so its repr names it.
+    """
+    return getattr(function, "__qualname__", None) or repr(function)
+
+
 _parameter_cache: FunctionCache[dict[str, Dependency[object]]] = FunctionCache()
 
 
@@ -56,7 +65,7 @@ def get_dependency_parameters(
         ]
         if parameter.default is Provided and not providers:
             raise TypeError(
-                f"Parameter {name!r} of {function.__qualname__} defaults to "
+                f"Parameter {name!r} of {_callable_name(function)} defaults to "
                 "Provided, but its annotation has no Provider, such as "
                 "Depends(...), to supply the value"
             )
@@ -64,7 +73,7 @@ def get_dependency_parameters(
             providers.append(parameter.default)
         if len(providers) > 1:
             raise TypeError(
-                f"Parameter {name!r} of {function.__qualname__} declares more "
+                f"Parameter {name!r} of {_callable_name(function)} declares more "
                 "than one dependency for its value"
             )
         if providers:
