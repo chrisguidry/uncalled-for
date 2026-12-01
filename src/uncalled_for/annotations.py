@@ -8,6 +8,7 @@ from typing import Annotated, cast, get_args, get_origin, get_type_hints
 
 from .base import Dependency, Provider
 from .caching import FunctionCache
+from .callables import _called_function
 
 if sys.version_info >= (3, 12):
     from typing import TypeAliasType
@@ -51,7 +52,7 @@ def _metadata_dependencies(
 
     result: dict[str, list[Dependency[object]]] = {}
     try:
-        hints = get_type_hints(function, include_extras=True)
+        hints = get_type_hints(_called_function(function), include_extras=True)
     except Exception:
         _metadata_cache[function] = result
         return result
