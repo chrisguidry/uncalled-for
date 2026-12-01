@@ -6,7 +6,7 @@ import inspect
 from collections.abc import Callable
 from functools import partial
 from types import FunctionType
-from typing import Any
+from typing import Annotated, Any
 
 import pytest
 
@@ -22,20 +22,18 @@ from uncalled_for import (
 )
 
 
-class _Forwarding:
-    """A callable object with the signature of *function*, which it calls."""
+def _instance(function: Callable[..., Any]) -> Callable[..., Any]:
+    """An instance of a class whose ``__call__`` is *function*.
 
-    def __init__(self, function: Callable[..., Any]) -> None:
-        self.function = function
-        self.__signature__ = inspect.signature(function)
-
-    def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        return self.function(*args, **kwargs)
+    The class has no ``__qualname__`` that its instance can read, and its
+    ``__call__`` carries *function*'s annotations and its async-ness.
+    """
+    return type("Forwarding", (), {"__call__": staticmethod(function)})()
 
 
 def _callable_objects(function: Callable[..., Any]) -> list[Callable[..., Any]]:
     """The callable objects that take *function*'s parameters, in _IDS order."""
-    return [partial(function), _Forwarding(function)]
+    return [partial(function), _instance(function)]
 
 
 _IDS = ["partial", "instance"]
@@ -144,4 +142,28 @@ async def test_without_dependencies_wraps_a_callable_object(
     assert isinstance(wrapper, FunctionType)
     assert list(inspect.signature(wrapper).parameters) == ["name"]
     assert wrapper.__name__ == type(function).__name__
+    assert await wrapper(name="World") == "Hello, World"
+
+
+def _annotated_greet(name: str, greeting: Annotated[str, Depends(_hello)]) -> str:
+    raise NotImplementedError
+
+
+@pytest.mark.parametrize("function", _callable_objects(_annotated_greet), ids=_IDS)
+def test_annotated_dependencies_of_a_callable_object(
+    function: Callable[..., Any],
+) -> None:
+    assert list(get_dependency_parameters(function)) == ["greeting"]
+
+
+async def _async_greet(name: str, greeting: str = Depends(_hello)) -> str:
+    return f"{greeting}, {name}"
+
+
+@pytest.mark.parametrize("function", _callable_objects(_async_greet), ids=_IDS)
+async def test_without_dependencies_awaits_an_async_callable_object(
+    function: Callable[..., Any],
+) -> None:
+    wrapper = without_dependencies(function)
+
     assert await wrapper(name="World") == "Hello, World"

@@ -9,6 +9,7 @@ from functools import lru_cache
 from typing import Any
 
 from .annotations import get_annotation_dependencies
+from .callables import _called_function
 from .frames import frame_scope
 from .functional import _Depends
 from .introspection import get_dependency_parameters, get_signature
@@ -106,7 +107,7 @@ def without_dependencies(function: Callable[..., Any]) -> Callable[..., Any]:
         return_annotation=inspect.Parameter.empty,
     )
 
-    is_async = inspect.iscoroutinefunction(function)
+    is_async = inspect.iscoroutinefunction(_called_function(function))
 
     async def wrapper(**kwargs: Any) -> Any:
         async with resolved_dependencies(function, kwargs) as resolved:
