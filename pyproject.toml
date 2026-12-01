@@ -76,7 +76,9 @@ filterwarnings = ["error"]
 [tool.coverage.report]
 exclude_also = ["\\.\\.\\.$", "raise NotImplementedError"]
 
-[tool.ty.environment]
-# tests/test_annotated_type_aliases.py uses ``type`` statements, which are
-# Python 3.12 syntax, and ty cannot set a Python version for one file.
-python-version = "3.12"
+[tool.ty.src]
+# This module's ``type`` statements are Python 3.12 syntax.  ty takes its
+# Python version from requires-python and cannot set one for a single file,
+# so the module is left out to keep the rest checked against the oldest
+# supported Python.
+exclude = ["tests/test_annotated_type_aliases.py"]
