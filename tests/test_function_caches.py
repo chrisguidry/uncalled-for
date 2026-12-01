@@ -9,7 +9,7 @@ import types
 import weakref
 from typing import Annotated, Any
 
-import cloudpickle  # pyright: ignore[reportMissingTypeStubs]
+import cloudpickle
 import pytest
 
 from uncalled_for import (
@@ -40,7 +40,8 @@ async def _resolve_dropped_handler() -> tuple[weakref.ref[Any], weakref.ref[Payl
 
     async def handler(
         value: Annotated[Payload, _Traced()] = Depends(get_payload),
-    ) -> Payload: ...
+    ) -> Payload:
+        raise NotImplementedError
 
     async with resolved_dependencies(handler) as arguments:
         assert arguments["value"] is payload
@@ -59,7 +60,8 @@ async def test_a_dropped_function_and_its_closure_are_collected() -> None:
 
 
 class Greeter:
-    def greet(self, name: str = Depends(lambda: "world")) -> str: ...
+    def greet(self, name: str = Depends(lambda: "world")) -> str:
+        raise NotImplementedError
 
 
 def test_a_bound_method_hits_the_cache_on_each_attribute_access() -> None:
@@ -90,8 +92,8 @@ def test_a_callable_without_weak_references_is_cached() -> None:
 
     assert get_signature(function) is get_signature(function)
     assert get_dependency_parameters(function) is get_dependency_parameters(function)
-    assert introspection._signature_cache.pop(function, None) is not None  # pyright: ignore[reportPrivateUsage]
-    assert introspection._signature_cache.pop(function, None) is None  # pyright: ignore[reportPrivateUsage]
+    assert introspection._signature_cache.pop(function, None) is not None
+    assert introspection._signature_cache.pop(function, None) is None
 
 
 class Unhashable:
@@ -115,12 +117,12 @@ def test_popping_a_function_clears_its_cached_signature() -> None:
 
     get_signature(my_func)
     get_dependency_parameters(my_func)
-    assert len(introspection._signature_cache) > 0  # pyright: ignore[reportPrivateUsage]
-    assert len(introspection._parameter_cache) > 0  # pyright: ignore[reportPrivateUsage]
+    assert len(introspection._signature_cache) > 0
+    assert len(introspection._parameter_cache) > 0
 
-    my_func.__signature__ = inspect.Signature()  # pyright: ignore[reportFunctionMemberAccess]
-    assert introspection._signature_cache.pop(my_func, None) is not None  # pyright: ignore[reportPrivateUsage]
-    assert introspection._parameter_cache.pop(my_func, None) is not None  # pyright: ignore[reportPrivateUsage]
+    my_func.__signature__ = inspect.Signature()  # ty: ignore[missing-attribute]
+    assert introspection._signature_cache.pop(my_func, None) is not None
+    assert introspection._parameter_cache.pop(my_func, None) is not None
 
     assert list(get_signature(my_func).parameters) == []
 
@@ -132,8 +134,8 @@ def test_popping_a_bound_method_clears_its_cached_signature() -> None:
     method = Tools().search
     cached = get_signature(method)
 
-    Tools.search.__signature__ = inspect.Signature()  # pyright: ignore[reportFunctionMemberAccess]
-    assert introspection._signature_cache.pop(method, None) is cached  # pyright: ignore[reportPrivateUsage]
+    Tools.search.__signature__ = inspect.Signature()  # ty: ignore[missing-attribute]
+    assert introspection._signature_cache.pop(method, None) is cached
 
     assert get_signature(method) is not cached
 
@@ -192,7 +194,7 @@ def test_a_wrapper_does_not_read_the_signature_of_the_function_it_wraps() -> Non
     @functools.wraps(wrapped)
     def wrapper(y: str) -> None: ...
 
-    del wrapper.__wrapped__  # pyright: ignore[reportAttributeAccessIssue]
+    del wrapper.__wrapped__
 
     assert list(get_signature(wrapper).parameters) == ["y"]
     assert list(get_signature(wrapped).parameters) == ["x"]
@@ -202,15 +204,15 @@ def test_a_cached_function_survives_cloudpickle() -> None:
     def handler(x: int) -> None: ...
 
     get_signature(handler)
-    restored = cloudpickle.loads(cloudpickle.dumps(handler))  # pyright: ignore[reportUnknownMemberType,reportUnknownVariableType]
+    restored = cloudpickle.loads(cloudpickle.dumps(handler))
 
-    assert list(get_signature(restored).parameters) == ["x"]  # pyright: ignore[reportUnknownArgumentType]
+    assert list(get_signature(restored).parameters) == ["x"]
 
 
 def test_popping_an_uncached_function_returns_the_default() -> None:
     def my_func(x: int) -> None: ...
 
-    assert introspection._signature_cache.pop(my_func, None) is None  # pyright: ignore[reportPrivateUsage]
+    assert introspection._signature_cache.pop(my_func, None) is None
 
 
 class Callback:
@@ -221,4 +223,4 @@ def test_a_method_bound_to_a_callable_instance_is_cached() -> None:
     method = types.MethodType(Callback(), object())
 
     assert get_signature(method) is get_signature(method)
-    assert introspection._signature_cache.pop(method, None) is not None  # pyright: ignore[reportPrivateUsage]
+    assert introspection._signature_cache.pop(method, None) is not None

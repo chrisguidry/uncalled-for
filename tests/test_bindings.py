@@ -13,7 +13,7 @@ from uncalled_for import (
     FailedDependency,
     resolved_dependencies,
 )
-from uncalled_for.functional import _Depends  # pyright: ignore[reportPrivateUsage]
+from uncalled_for.functional import _Depends
 
 
 class _Token(Dependency[str]):
@@ -54,7 +54,8 @@ async def test_a_binding_replaces_a_plain_default() -> None:
 async def test_a_binding_replaces_a_dependency_default() -> None:
     token = _Token("real")
 
-    def get_db() -> str: ...
+    def get_db() -> str:
+        raise NotImplementedError
 
     def query(db: str = Depends(get_db), user: str = cast(str, token)) -> str:
         return f"{db} for {user}"
@@ -359,7 +360,8 @@ async def test_nested_bindings_share_a_cache_entry() -> None:
 
 
 async def test_an_unknown_binding_name_fails_the_parameter() -> None:
-    def make(x: str) -> str: ...
+    def make(x: str) -> str:
+        raise NotImplementedError
 
     async def handle(value: str = Depends(make, y="oops")) -> None: ...
 

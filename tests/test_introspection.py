@@ -9,7 +9,8 @@ from uncalled_for import Dependency, Depends, get_dependency_parameters, get_sig
 
 
 class _SimpleDep(Dependency[str]):
-    async def __aenter__(self) -> str: ...
+    async def __aenter__(self) -> str:
+        raise NotImplementedError
 
 
 def SimpleDep() -> str:
@@ -30,14 +31,15 @@ def test_get_signature_respects_dunder_signature() -> None:
     custom_sig = inspect.Signature(
         parameters=[inspect.Parameter("y", inspect.Parameter.POSITIONAL_OR_KEYWORD)]
     )
-    my_func.__signature__ = custom_sig  # pyright: ignore[reportFunctionMemberAccess]
+    my_func.__signature__ = custom_sig  # ty: ignore[missing-attribute]
 
     sig = get_signature(my_func)
     assert "y" in sig.parameters
 
 
 def test_get_dependency_parameters_finds_dependencies() -> None:
-    def get_value() -> str: ...
+    def get_value() -> str:
+        raise NotImplementedError
 
     async def my_func(
         regular: str,

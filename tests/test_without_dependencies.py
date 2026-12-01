@@ -79,7 +79,7 @@ class CustomDep(Dependency[str]):
 
 
 async def test_works_with_dependency_subclass() -> None:
-    async def handler(v: str = CustomDep()) -> str:  # type: ignore[assignment]
+    async def handler(v: str = CustomDep()) -> str:  # ty: ignore[invalid-parameter-default]
         return v
 
     wrapper = without_dependencies(handler)
@@ -101,7 +101,7 @@ async def test_preserves_name_and_doc() -> None:
 
     wrapper = without_dependencies(my_handler)
 
-    assert wrapper.__name__ == "my_handler"
+    assert wrapper.__name__ == "my_handler"  # ty: ignore[missing-attribute]
     assert wrapper.__doc__ == "Handler docstring."
 
     result = await wrapper(name="test")

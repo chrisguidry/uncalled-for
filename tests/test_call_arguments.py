@@ -15,8 +15,8 @@ from uncalled_for import (
     FailedDependency,
     resolved_dependencies,
 )
-from uncalled_for.frames import _CallArgument  # pyright: ignore[reportPrivateUsage]
-from uncalled_for.functional import _Depends  # pyright: ignore[reportPrivateUsage]
+from uncalled_for.frames import _CallArgument
+from uncalled_for.functional import _Depends
 
 
 class _Counting(Dependency[str]):
@@ -89,7 +89,8 @@ async def test_a_call_argument_reads_a_dependency_backed_parameter() -> None:
 
 
 async def test_a_caller_override_wins_over_the_backing_dependency() -> None:
-    def get_destination() -> str: ...
+    def get_destination() -> str:
+        raise NotImplementedError
 
     def make_ticket(destination: str = CallArgument()) -> str:
         return f"ticket to {destination}"
@@ -115,7 +116,8 @@ async def test_an_optional_call_argument_yields_none_when_absent() -> None:
 
 
 async def test_a_missing_name_without_optional_fails() -> None:
-    def load(tenant: str = CallArgument()) -> str: ...
+    def load(tenant: str = CallArgument()) -> str:
+        raise NotImplementedError
 
     async def handle(profile: str = Depends(load)) -> None: ...
 
@@ -138,9 +140,11 @@ async def test_a_top_level_call_argument_references_itself() -> None:
 
 
 async def test_mutual_references_raise_a_cycle_error() -> None:
-    def make_a(b: str = CallArgument("b")) -> str: ...
+    def make_a(b: str = CallArgument("b")) -> str:
+        raise NotImplementedError
 
-    def make_b(a: str = CallArgument("a")) -> str: ...
+    def make_b(a: str = CallArgument("a")) -> str:
+        raise NotImplementedError
 
     async def handle(a: str = Depends(make_a), b: str = Depends(make_b)) -> None: ...
 
@@ -205,7 +209,8 @@ async def test_a_referenced_sibling_declared_before_is_entered_once() -> None:
 async def test_a_reference_to_a_failed_parameter_shares_the_error() -> None:
     broken = _Exploding()
 
-    def consume(token: str = CallArgument()) -> str: ...
+    def consume(token: str = CallArgument()) -> str:
+        raise NotImplementedError
 
     async def handle(
         token: str = cast(str, broken),

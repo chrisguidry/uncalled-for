@@ -98,7 +98,8 @@ async def test_nested_dependencies() -> None:
 
 
 async def test_kwargs_override() -> None:
-    def get_value() -> str: ...
+    def get_value() -> str:
+        raise NotImplementedError
 
     async def my_func(v: str = Depends(get_value)) -> None: ...
 

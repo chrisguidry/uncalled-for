@@ -107,31 +107,37 @@ async def test_references_through_bindings_and_nested_factories() -> None:
 
 
 async def test_a_binding_that_overrides_a_reference_hides_it() -> None:
-    async def show(user: str = Depends(current_user, user_id="fixed")) -> str: ...
+    async def show(user: str = Depends(current_user, user_id="fixed")) -> str:
+        raise NotImplementedError
 
     assert get_call_argument_parameters(show) == []
 
 
 async def test_shared_dependencies_are_not_walked() -> None:
-    def config() -> str: ...
+    def config() -> str:
+        raise NotImplementedError
 
-    async def show(value: str = Shared(config)) -> str: ...
+    async def show(value: str = Shared(config)) -> str:
+        raise NotImplementedError
 
     assert get_call_argument_parameters(show) == []
 
 
 async def test_references_to_one_name_share_a_parameter() -> None:
-    def other_workspace(workspace: str | None = CallArgument()) -> str: ...
+    def other_workspace(workspace: str | None = CallArgument()) -> str:
+        raise NotImplementedError
 
     async def show(
         a: str = Depends(current_workspace),
         b: str = Depends(other_workspace),
-    ) -> str: ...
+    ) -> str:
+        raise NotImplementedError
 
     async def reversed_show(
         b: str = Depends(other_workspace),
         a: str = Depends(current_workspace),
-    ) -> str: ...
+    ) -> str:
+        raise NotImplementedError
 
     for function in (show, reversed_show):
         (parameter,) = get_call_argument_parameters(function)
@@ -139,7 +145,8 @@ async def test_references_to_one_name_share_a_parameter() -> None:
 
 
 async def test_conflicting_annotations_raise() -> None:
-    def numeric(workspace: int = CallArgument()) -> int: ...
+    def numeric(workspace: int = CallArgument()) -> int:
+        raise NotImplementedError
 
     async def show(a: str = Depends(current_workspace), b: int = Depends(numeric)): ...
 
@@ -148,9 +155,11 @@ async def test_conflicting_annotations_raise() -> None:
 
 
 async def test_conflicting_defaults_raise() -> None:
-    def other(workspace: str | None = CallArgument(default="x")) -> str: ...
+    def other(workspace: str | None = CallArgument(default="x")) -> str:
+        raise NotImplementedError
 
-    def same(workspace: str | None = CallArgument(default=None)) -> str: ...
+    def same(workspace: str | None = CallArgument(default=None)) -> str:
+        raise NotImplementedError
 
     async def show(a: str = Depends(current_workspace), b: str = Depends(other)): ...
 
@@ -165,13 +174,17 @@ async def test_conflicting_defaults_raise() -> None:
 async def test_annotated_references_drop_their_dependency_metadata() -> None:
     def tagged(
         workspace: Annotated[str, "described", CallArgument(default="w")],
-    ) -> str: ...
+    ) -> str:
+        raise NotImplementedError
 
-    def bare(workspace: Annotated[str, _Marker, CallArgument()]) -> str: ...
+    def bare(workspace: Annotated[str, _Marker, CallArgument()]) -> str:
+        raise NotImplementedError
 
-    async def show(a: str = Depends(tagged)) -> str: ...
+    async def show(a: str = Depends(tagged)) -> str:
+        raise NotImplementedError
 
-    async def plain(a: str = Depends(bare)) -> str: ...
+    async def plain(a: str = Depends(bare)) -> str:
+        raise NotImplementedError
 
     (tagged_parameter,) = get_call_argument_parameters(show)
     (bare_parameter,) = get_call_argument_parameters(plain)
@@ -182,11 +195,12 @@ async def test_annotated_references_drop_their_dependency_metadata() -> None:
 
 async def test_unresolvable_hints_fall_back_to_the_raw_annotation() -> None:
     def broken(
-        workspace: "UnresolvableType" = CallArgument(),  # pyright: ignore[reportUndefinedVariable,reportUnknownParameterType]  # noqa: F821
-    ) -> str: ...
+        workspace: "UnresolvableType" = CallArgument(),  # ty: ignore[unresolved-reference]  # noqa: F821
+    ) -> str:
+        raise NotImplementedError
 
-    async def show(a: str = Depends(broken)) -> str:  # pyright: ignore[reportUnknownArgumentType]
-        ...
+    async def show(a: str = Depends(broken)) -> str:
+        raise NotImplementedError
 
     (parameter,) = get_call_argument_parameters(show)
     assert parameter.annotation == "'UnresolvableType'"
