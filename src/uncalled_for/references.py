@@ -10,7 +10,7 @@ from .base import Dependency
 from .caching import FunctionCache
 from .frames import _CallArgument
 from .functional import _Depends
-from .introspection import get_dependency_parameters, get_signature
+from .introspection import _callable_name, get_dependency_parameters, get_signature
 
 _reference_cache: FunctionCache[list[inspect.Parameter]] = FunctionCache()
 
@@ -54,7 +54,7 @@ def get_call_argument_parameters(
             continue
         if existing.annotation != parameter.annotation:
             raise TypeError(
-                f"Dependencies of {function.__qualname__} reference "  # ty: ignore[missing-attribute]
+                f"Dependencies of {_callable_name(function)} reference "
                 f"{parameter.name!r} with different annotations"
             )
         if parameter.default is inspect.Parameter.empty:
@@ -64,7 +64,7 @@ def get_call_argument_parameters(
             and existing.default != parameter.default
         ):
             raise TypeError(
-                f"Dependencies of {function.__qualname__} reference "  # ty: ignore[missing-attribute]
+                f"Dependencies of {_callable_name(function)} reference "
                 f"{parameter.name!r} with different defaults"
             )
 
