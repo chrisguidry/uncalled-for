@@ -31,7 +31,7 @@ def validate_dependencies(function: Callable[..., Any]) -> None:
     annotation_dependencies: list[Dependency[Any]] = [
         dependency
         for parameter_dependencies in annotation_dependencies_by_parameter.values()
-        for dependency in parameter_dependencies  # pyright: ignore[reportUnknownVariableType]
+        for dependency in parameter_dependencies
     ]
 
     all_dependencies = default_dependencies + annotation_dependencies
@@ -39,13 +39,12 @@ def validate_dependencies(function: Callable[..., Any]) -> None:
     # Check for duplicate concrete types.  This catches e.g. two Retry(...)
     # and reports "Only one Retry dependency is allowed".
     counts: Counter[type[Dependency[Any]]] = Counter(
-        type(dependency)
-        for dependency in all_dependencies  # pyright: ignore[reportUnknownArgumentType]
+        type(dependency) for dependency in all_dependencies
     )
     for dependency_type, count in counts.items():
-        if getattr(dependency_type, "single", False) and count > 1:  # pyright: ignore[reportUnknownArgumentType]
+        if getattr(dependency_type, "single", False) and count > 1:
             raise ValueError(
-                f"Only one {dependency_type.__name__} dependency is allowed"  # pyright: ignore[reportUnknownArgumentType,reportUnknownMemberType]
+                f"Only one {dependency_type.__name__} dependency is allowed"
             )
 
     # Check for conflicts between *different* subclasses that share a single
@@ -56,9 +55,9 @@ def validate_dependencies(function: Callable[..., Any]) -> None:
             if (
                 issubclass(cls, Dependency)
                 and cls is not Dependency
-                and getattr(cls, "single", False)  # pyright: ignore[reportUnknownArgumentType]
+                and getattr(cls, "single", False)
             ):
-                single_bases.add(cls)  # pyright: ignore[reportUnknownArgumentType]
+                single_bases.add(cls)
 
     for base_class in single_bases:
         instances = [

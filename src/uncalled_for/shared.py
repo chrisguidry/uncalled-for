@@ -15,7 +15,7 @@ from typing import Any, ClassVar, TypeVar, cast, overload
 
 from .functional import (
     DependencyFactory,
-    _FunctionalDependency,  # pyright: ignore[reportPrivateUsage]
+    _FunctionalDependency,
 )
 from .introspection import get_dependency_parameters
 

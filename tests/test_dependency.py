@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import TracebackType
+
 import pytest
 
 from uncalled_for import Dependency
@@ -16,13 +18,18 @@ class Farewell(Dependency[str]):
     async def __aenter__(self) -> str:
         return "goodbye"
 
-    async def __aexit__(self, *args: object) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         pass
 
 
 def test_dependency_is_abstract() -> None:
     with pytest.raises(TypeError):
-        Dependency()  # pyright: ignore[reportAbstractUsage]
+        Dependency()  # ty: ignore[abstract-class-instantiation]
 
 
 def test_single_defaults_to_false() -> None:
@@ -48,6 +55,7 @@ def test_single_flag() -> None:
     class SingletonDep(Dependency[str]):
         single = True
 
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     assert SingletonDep.single is True

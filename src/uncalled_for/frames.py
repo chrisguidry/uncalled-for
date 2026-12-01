@@ -52,7 +52,7 @@ class Frame:
         if name in self.resolving:
             chain = " -> ".join([*self.resolving, name])
             raise CycleError(
-                f"Circular argument reference in {self.function.__qualname__}: {chain}"
+                f"Circular argument reference in {self.function.__qualname__}: {chain}"  # ty: ignore[missing-attribute]
             )
 
         if name in self.provided:
@@ -60,7 +60,7 @@ class Frame:
 
         if provided_only:
             raise LookupError(
-                f"{self.function.__qualname__} received no argument named {name!r}"
+                f"{self.function.__qualname__} received no argument named {name!r}"  # ty: ignore[missing-attribute]
             )
 
         if name in self.failures:
@@ -73,11 +73,11 @@ class Frame:
             parameter = get_signature(self.function).parameters.get(name)
             if parameter is None:
                 raise LookupError(
-                    f"{self.function.__qualname__} has no parameter named {name!r}"
+                    f"{self.function.__qualname__} has no parameter named {name!r}"  # ty: ignore[missing-attribute]
                 )
             if parameter.default is inspect.Parameter.empty:
                 raise LookupError(
-                    f"{self.function.__qualname__} received no value for "
+                    f"{self.function.__qualname__} received no value for "  # ty: ignore[missing-attribute]
                     f"parameter {name!r}"
                 )
             return parameter.default

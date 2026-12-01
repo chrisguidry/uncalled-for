@@ -5,7 +5,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import Callable
 
-from .annotations import _metadata_dependencies  # pyright: ignore[reportPrivateUsage]
+from .annotations import _metadata_dependencies
 from .base import Dependency, Provided, Provider
 from .caching import FunctionCache
 
@@ -61,7 +61,7 @@ def get_dependency_parameters(
                 "Depends(...), to supply the value"
             )
         if isinstance(parameter.default, Dependency):
-            providers.append(parameter.default)  # pyright: ignore[reportUnknownMemberType,reportUnknownArgumentType]
+            providers.append(parameter.default)
         if len(providers) > 1:
             raise TypeError(
                 f"Parameter {name!r} of {function.__qualname__} declares more "

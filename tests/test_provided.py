@@ -71,7 +71,8 @@ async def test_without_dependencies_hides_a_provided_parameter() -> None:
 
 
 class Wrapper(Dependency["Wrapper"]):
-    async def __aenter__(self) -> "Wrapper": ...
+    async def __aenter__(self) -> "Wrapper":
+        raise NotImplementedError
 
 
 async def no_annotation(db: str = Provided) -> None: ...

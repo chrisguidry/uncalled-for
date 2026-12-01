@@ -140,14 +140,14 @@ class FunctionCache(Generic[V]):
     def get(self, function: Callable[..., object]) -> V | None:
         store, key = self._store(function)
         try:
-            return store.get(key)  # pyright: ignore[reportArgumentType]
+            return store.get(key)  # ty: ignore[invalid-argument-type]
         except TypeError:
             return self._unreferenceable.get(function)
 
     def __setitem__(self, function: Callable[..., object], value: V) -> None:
         store, key = self._store(function)
         try:
-            store[key] = value  # pyright: ignore[reportArgumentType]
+            store[key] = value  # ty: ignore[invalid-assignment]
         except TypeError:
             self._unreferenceable[function] = value
 
@@ -156,7 +156,7 @@ class FunctionCache(Generic[V]):
     ) -> V | None:
         store, key = self._store(function)
         try:
-            return store.pop(key, default)  # pyright: ignore[reportArgumentType]
+            return store.pop(key, default)  # ty: ignore[invalid-argument-type]
         except TypeError:
             return self._unreferenceable.pop(function, default)
 

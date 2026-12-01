@@ -8,7 +8,7 @@ from typing import cast
 import pytest
 
 from uncalled_for import CycleError, Dependency, current_frame, frame_scope
-from uncalled_for.functional import _Depends  # pyright: ignore[reportPrivateUsage]
+from uncalled_for.functional import _Depends
 
 
 class _Counting(Dependency[str]):

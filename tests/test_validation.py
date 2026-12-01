@@ -12,7 +12,8 @@ from uncalled_for import Dependency, validate_dependencies
 class _SingleDep(Dependency[str]):
     single = True
 
-    async def __aenter__(self) -> str: ...
+    async def __aenter__(self) -> str:
+        raise NotImplementedError
 
 
 def SingleDep() -> str:
@@ -20,7 +21,8 @@ def SingleDep() -> str:
 
 
 class _NotSingle(Dependency[str]):
-    async def __aenter__(self) -> str: ...
+    async def __aenter__(self) -> str:
+        raise NotImplementedError
 
 
 def NotSingle() -> str:
@@ -56,13 +58,16 @@ def test_single_base_class_conflict() -> None:
     class _Runtime(Dependency[str]):
         single = True
 
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     class _TimeoutRuntime(_Runtime):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     class _DeadlineRuntime(_Runtime):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     def TimeoutRuntime() -> str:
         return cast(str, _TimeoutRuntime())
@@ -86,10 +91,12 @@ def test_duplicate_concrete_type_names_the_concrete_type() -> None:
     class Handler(Dependency["Handler"]):
         single = True
 
-        async def __aenter__(self) -> Handler: ...
+        async def __aenter__(self) -> Handler:
+            raise NotImplementedError
 
     class Retry(Handler):
-        async def __aenter__(self) -> Retry: ...
+        async def __aenter__(self) -> Retry:
+            raise NotImplementedError
 
     async def my_func(
         a: Retry = Retry(),
@@ -107,13 +114,16 @@ def test_different_subclasses_of_single_base_names_the_base() -> None:
     class Runtime(Dependency["Runtime"]):
         single = True
 
-        async def __aenter__(self) -> Runtime: ...
+        async def __aenter__(self) -> Runtime:
+            raise NotImplementedError
 
     class Timeout(Runtime):
-        async def __aenter__(self) -> Timeout: ...
+        async def __aenter__(self) -> Timeout:
+            raise NotImplementedError
 
     class Deadline(Runtime):
-        async def __aenter__(self) -> Deadline: ...
+        async def __aenter__(self) -> Deadline:
+            raise NotImplementedError
 
     async def my_func(
         a: Timeout = Timeout(),

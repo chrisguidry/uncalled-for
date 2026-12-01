@@ -31,13 +31,13 @@ dev = [
     "codespell>=2.4.1",
     "loq>=0.1.0a3",
     "prek>=0.3.1",
-    "pyright>=1.1.408",
     "pytest>=9.0.2",
     "pytest-asyncio>=0.24.0",
     "pytest-cov>=6.0.0",
     "pytest-randomly>=4.0.0",
     "pytest-timeout>=2.4.0",
     "ruff>=0.14.14",
+    "ty>=1",
 ]
 
 [project.urls]
@@ -74,16 +74,9 @@ asyncio_default_test_loop_scope = "function"
 filterwarnings = ["error"]
 
 [tool.coverage.report]
-exclude_also = ["\\.\\.\\.$"]
+exclude_also = ["\\.\\.\\.$", "raise NotImplementedError"]
 
-[tool.pyright]
-include = ["src", "tests"]
-# conftest.py skips this module on Python 3.11, which cannot parse its
-# ``type`` statements, so pyright checks it as 3.12 whatever the interpreter.
-executionEnvironments = [
-    { root = "tests/test_annotated_type_aliases.py", pythonVersion = "3.12" },
-    { root = "." },
-]
-typeCheckingMode = "strict"
-venvPath = "."
-venv = ".venv"
+[tool.ty.environment]
+# tests/test_annotated_type_aliases.py uses ``type`` statements, which are
+# Python 3.12 syntax, and ty cannot set a Python version for one file.
+python-version = "3.12"

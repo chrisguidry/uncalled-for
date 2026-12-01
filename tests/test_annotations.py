@@ -1,5 +1,6 @@
 """Tests for annotation-based dependency extraction and resolution."""
 
+from types import TracebackType
 from typing import Annotated, Any, cast
 
 import pytest
@@ -34,7 +35,12 @@ class Tracker(Dependency["Tracker"]):
         self.entered = True
         return self
 
-    async def __aexit__(self, *args: Any) -> None:
+    async def __aexit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
         self.exited = True
 
 
@@ -94,7 +100,8 @@ def test_mixes_bare_class_and_instance_metadata_on_same_parameter() -> None:
     instance_dep = Tracker()
 
     class BareDep(Dependency[str]):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def my_func(x: Annotated[int, instance_dep, BareDep]) -> None: ...
 
@@ -108,7 +115,8 @@ def test_bare_dependency_class_with_required_args_raises() -> None:
     class NeedsArgs(Dependency[str]):
         def __init__(self, required: int) -> None: ...
 
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def my_func(x: Annotated[int, NeedsArgs]) -> None: ...
 
@@ -137,10 +145,12 @@ async def test_bare_dependency_class_is_resolved_with_bind_and_enter() -> None:
 
 def test_multiple_dependencies_on_same_parameter() -> None:
     class DependencyA(Dependency[str]):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     class DependencyB(Dependency[str]):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def my_func(x: Annotated[int, DependencyA(), DependencyB()]) -> None: ...
 
@@ -167,7 +177,8 @@ def test_skips_return_annotation() -> None:
 
     async def my_func(
         x: Annotated[int, dependency],
-    ) -> Annotated[str, Tracker()]: ...
+    ) -> Annotated[str, Tracker()]:
+        raise NotImplementedError
 
     result = get_annotation_dependencies(my_func)
     assert "return" not in result
@@ -186,16 +197,17 @@ def test_caches_results() -> None:
 
 def test_handles_unresolvable_hints() -> None:
     async def my_func(
-        x: "UnresolvableType",  # pyright: ignore[reportUndefinedVariable,reportUnknownParameterType]  # noqa: F821
+        x: "UnresolvableType",  # ty: ignore[unresolved-reference]  # noqa: F821
     ) -> None: ...
 
-    result = get_annotation_dependencies(my_func)  # pyright: ignore[reportUnknownArgumentType]
+    result = get_annotation_dependencies(my_func)
     assert result == {}
 
 
 def test_default_bind_returns_self() -> None:
     class PlainDependency(Dependency[str]):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     dependency = PlainDependency()
     bound = dependency.bind_to_parameter("x", 42)

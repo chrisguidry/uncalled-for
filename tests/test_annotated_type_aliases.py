@@ -26,7 +26,8 @@ type AliasOfDB = DB
 
 
 class Wrapper(Dependency["Wrapper"]):
-    async def __aenter__(self) -> "Wrapper": ...
+    async def __aenter__(self) -> "Wrapper":
+        raise NotImplementedError
 
 
 type Wrapped = Annotated[int, Wrapper()]

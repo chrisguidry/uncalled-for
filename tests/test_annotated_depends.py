@@ -293,9 +293,11 @@ async def test_failing_annotated_depends_becomes_failed_dependency() -> None:
 
 
 async def test_annotated_call_argument_cycle_is_reported() -> None:
-    def from_y(value: str = CallArgument("y")) -> str: ...
+    def from_y(value: str = CallArgument("y")) -> str:
+        raise NotImplementedError
 
-    def from_x(value: str = CallArgument("x")) -> str: ...
+    def from_x(value: str = CallArgument("x")) -> str:
+        raise NotImplementedError
 
     async def handler(
         x: Annotated[str, Depends(from_y)],
@@ -340,7 +342,8 @@ def test_validate_counts_annotated_depends_once() -> None:
     class Once(Provider[str]):
         single = True
 
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def handler(x: Annotated[str, Once()]) -> None: ...
 
@@ -349,11 +352,11 @@ def test_validate_counts_annotated_depends_once() -> None:
 
 def test_unresolvable_hints_still_find_default_dependencies() -> None:
     async def handler(
-        x: "UnresolvableType",  # pyright: ignore[reportUndefinedVariable,reportUnknownParameterType]  # noqa: F821
+        x: "UnresolvableType",  # ty: ignore[unresolved-reference]  # noqa: F821
         db: str = Depends(get_db),
     ) -> None: ...
 
-    assert set(get_dependency_parameters(handler)) == {"db"}  # pyright: ignore[reportUnknownArgumentType]
+    assert set(get_dependency_parameters(handler)) == {"db"}
 
 
 def test_get_dependency_parameters_caches_annotated_dependencies() -> None:
@@ -366,7 +369,8 @@ def test_bare_class_with_required_args_raises_from_dependency_parameters() -> No
     class NeedsArgs(Dependency[str]):
         def __init__(self, required: int) -> None: ...
 
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def handler(x: Annotated[int, NeedsArgs]) -> None: ...
 
@@ -375,7 +379,8 @@ def test_bare_class_with_required_args_raises_from_dependency_parameters() -> No
 
 
 def test_annotated_shared_with_dependency_default_raises() -> None:
-    async def pool() -> str: ...
+    async def pool() -> str:
+        raise NotImplementedError
 
     async def handler(p: Annotated[str, Shared(pool)] = Depends(get_db)) -> None: ...
 
@@ -478,7 +483,8 @@ async def test_custom_dependency_wraps_the_call_as_metadata() -> None:
 
 def test_bare_provider_class_supplies_value_as_metadata() -> None:
     class Current(Provider[str]):
-        async def __aenter__(self) -> str: ...
+        async def __aenter__(self) -> str:
+            raise NotImplementedError
 
     async def handler(value: Annotated[str, Current]) -> None: ...
 
@@ -486,7 +492,8 @@ def test_bare_provider_class_supplies_value_as_metadata() -> None:
 
 
 def test_builtin_dependencies_are_providers() -> None:
-    def factory() -> str: ...
+    def factory() -> str:
+        raise NotImplementedError
 
     assert isinstance(Depends(factory), Provider)
     assert isinstance(Shared(factory), Provider)

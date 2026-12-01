@@ -10,7 +10,7 @@ from typing import Any
 
 from .annotations import get_annotation_dependencies
 from .frames import frame_scope
-from .functional import _Depends  # pyright: ignore[reportPrivateUsage]
+from .functional import _Depends
 from .introspection import get_dependency_parameters, get_signature
 from .references import get_call_argument_parameters
 
@@ -119,9 +119,9 @@ def without_dependencies(function: Callable[..., Any]) -> Callable[..., Any]:
                 return await function(**all_kwargs)
             return function(**all_kwargs)
 
-    wrapper.__name__ = function.__name__
+    wrapper.__name__ = function.__name__  # ty: ignore[missing-attribute]
     wrapper.__doc__ = function.__doc__
-    wrapper.__signature__ = new_signature  # type: ignore[attr-defined]
+    wrapper.__signature__ = new_signature  # ty: ignore[missing-attribute]
     wrapper.__annotations__ = {
         k: v
         for k, v in function.__annotations__.items()
