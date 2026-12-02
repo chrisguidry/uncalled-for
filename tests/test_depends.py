@@ -84,6 +84,24 @@ async def test_dependency_caching_within_scope() -> None:
         assert call_count == 1
 
 
+async def test_each_call_resolves_the_factory_again() -> None:
+    calls = 0
+
+    def counter() -> int:
+        nonlocal calls
+        calls += 1
+        return calls
+
+    async def my_func(v: int = Depends(counter)) -> None: ...
+
+    async with resolved_dependencies(my_func) as first:
+        pass
+    async with resolved_dependencies(my_func) as second:
+        pass
+
+    assert (first["v"], second["v"]) == (1, 2)
+
+
 async def test_nested_dependencies() -> None:
     def get_base() -> str:
         return "base"
