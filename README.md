@@ -6,8 +6,11 @@ Declare what your function needs as parameter defaults. They show up resolved
 when the function runs. No ceremony, no container, no configuration.
 
 ```python
+from contextlib import asynccontextmanager
+
 from uncalled_for import Depends
 
+@asynccontextmanager
 async def get_db():
     db = await connect()
     try:
@@ -23,7 +26,9 @@ async def handle_request(db: Connection = Depends(get_db)):
 
 - **Zero dependencies** — standard library only
 - **Async-native** — built on `AsyncExitStack` and `ContextVar`
-- **Context manager lifecycle** — sync and async generators get proper cleanup
+- **Context manager lifecycle** — a factory that returns a sync or async context
+  manager, such as one decorated with `@contextmanager` or `@asynccontextmanager`,
+  gets its cleanup when the call finishes
 - **Nested dependencies** — dependencies can depend on other dependencies
 - **Caching** — each dependency resolves once per call, even if referenced multiple times
 - **Call arguments** — a factory can reference the arguments of the call it serves
