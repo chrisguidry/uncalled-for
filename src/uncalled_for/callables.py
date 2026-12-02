@@ -46,11 +46,13 @@ def _called_function(function: Callable[..., object]) -> Callable[..., object]:
 
 
 def _is_async(function: Callable[..., object]) -> bool:
-    """Whether calling *function* returns a coroutine to await.
+    """Whether calling *function* may return a coroutine to await.
 
     A wrapper can be async around a sync function, and a sync wrapper, such as
     a class-based decorator's ``__call__``, can return the coroutine of the
-    async function it wraps, so any async function along the chain counts.
+    async function it wraps, so any async function along the chain counts.  A
+    sync wrapper can also run that coroutine itself and return its value, so
+    the caller awaits the result only when it is awaitable.
     """
     return any(inspect.iscoroutinefunction(f) for f in _call_chain(function))
 
