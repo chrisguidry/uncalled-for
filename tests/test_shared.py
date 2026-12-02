@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator, Generator
+from contextlib import asynccontextmanager, contextmanager
 from typing import cast
 
 from uncalled_for import (
@@ -54,6 +54,25 @@ async def test_shared_async_context_manager_lifecycle() -> None:
             assert deps["pool"] == "pool-connection"
             assert entered
             assert not exited
+
+    assert exited
+
+
+async def test_shared_sync_context_manager_lifecycle() -> None:
+    exited = False
+
+    @contextmanager
+    def make_pool() -> Generator[str]:
+        nonlocal exited
+        yield "pool-connection"
+        exited = True
+
+    async def my_func(pool: str = Shared(make_pool)) -> None: ...
+
+    async with SharedContext():
+        async with resolved_dependencies(my_func) as deps:
+            assert deps["pool"] == "pool-connection"
+        assert not exited
 
     assert exited
 
