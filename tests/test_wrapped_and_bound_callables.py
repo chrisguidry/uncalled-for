@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Callable
 from typing import Annotated, Any
 
@@ -58,6 +60,17 @@ def _async_function_decorator(function: Callable[..., Any]) -> Callable[..., Any
     return wrapper
 
 
+def _runs_in_a_thread(function: Callable[..., Any]) -> Callable[..., Any]:
+    """A sync wrapper that runs its async function's coroutine to completion."""
+
+    @functools.wraps(function)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, function(*args, **kwargs)).result()
+
+    return wrapper
+
+
 class _WrappedByClass:
     """An instance whose class names the function it forwards to."""
 
@@ -78,6 +91,7 @@ _WRAPPED: dict[str, Callable[..., Any]] = {
     "partial of a class decorator": functools.partial(_Decorator(_async_n)),
     "functools.wraps, sync": _function_decorator(_sync_n),
     "functools.wraps, async": _async_function_decorator(_async_n),
+    "functools.wraps, sync, runs the coroutine": _runs_in_a_thread(_async_n),
     "class defines __wrapped__": _WrappedByClass(),
     "bound method": _Service().method,
 }

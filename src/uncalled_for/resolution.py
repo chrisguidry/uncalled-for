@@ -116,9 +116,13 @@ def without_dependencies(function: Callable[..., Any]) -> Callable[..., Any]:
                 for name, value in {**resolved, **kwargs}.items()
                 if name not in referenced_names
             }
-            if is_async:
-                return await function(**all_kwargs)
-            return function(**all_kwargs)
+            result = function(**all_kwargs)
+            # A sync wrapper around an async function may return the
+            # coroutine or may run it and return the value, so only an
+            # awaitable result is awaited.
+            if is_async and inspect.isawaitable(result):
+                return await result
+            return result
 
     # A callable object, such as a ``functools.partial`` or an instance of a
     # class with ``__call__``, has no ``__name__`` or ``__annotations__`` of its
