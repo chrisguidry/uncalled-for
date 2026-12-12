@@ -2,8 +2,8 @@
 
 Async dependency injection for Python functions.
 
-Declare what your function needs as parameter defaults. They show up resolved
-when the function runs. No ceremony, no container, no configuration.
+Declare dependencies as parameter defaults. Use `without_dependencies` to
+call the function with those dependencies resolved.
 
 ```python
 from contextlib import asynccontextmanager
@@ -24,14 +24,13 @@ async def handle_request(db: Connection = Depends(get_db)):
 
 ## Features
 
-- **Zero dependencies** — standard library only
-- **Async-native** — built on `AsyncExitStack` and `ContextVar`
-- **Context manager lifecycle** — a factory that returns a sync or async context
-  manager, such as one decorated with `@contextmanager` or `@asynccontextmanager`,
-  gets its cleanup when the call finishes
-- **Nested dependencies** — dependencies can depend on other dependencies
-- **Caching** — each dependency resolves once per call, even if referenced multiple times
-- **Call arguments** — a factory can reference the arguments of the call it serves
+- The library uses only the standard library, including `AsyncExitStack` and
+  `ContextVar` for async dependency resolution.
+- The library enters the sync or async context managers returned by factories
+  and exits them when their resolution scope ends.
+- A factory can depend on other factories or reference arguments from the call.
+- A call reuses the result of a `Depends` factory with matching bindings.
+  `Shared` reuses a factory's result until its `SharedContext` exits.
 
 ## Annotated dependencies
 
