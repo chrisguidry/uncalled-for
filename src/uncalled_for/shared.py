@@ -13,11 +13,12 @@ from contextvars import ContextVar
 from types import TracebackType
 from typing import Any, ClassVar, TypeVar, cast, overload
 
+from .base import Dependency
 from .functional import (
+    CacheKey,
     DependencyFactory,
     _FunctionalDependency,
 )
-from .introspection import get_dependency_parameters
 
 R = TypeVar("R")
 
@@ -30,36 +31,37 @@ class _Shared(_FunctionalDependency[R]):
     subsequent resolutions.
     """
 
+    def __init__(self, factory: DependencyFactory[R], **bindings: Any) -> None:
+        for name, value in bindings.items():
+            # A call-scoped dependency would make the first call choose the
+            # configuration for the entire SharedContext.
+            if isinstance(value, Dependency):
+                raise TypeError(f"Shared binding {name!r} cannot be a dependency")
+            try:
+                hash(value)
+            except TypeError:
+                raise TypeError(f"Shared binding {name!r} must be hashable") from None
+        super().__init__(factory, **bindings)
+
     async def __aenter__(self) -> R:
+        key = self._cache_key()
         resolved = SharedContext.resolved.get()
 
-        if self.factory in resolved:
-            return resolved[self.factory]
+        if key in resolved:
+            return resolved[key]
 
-        arguments = await self._resolve_parameters()
+        stack = SharedContext.stack.get()
+        arguments = await self._resolve_parameters(stack)
 
         async with SharedContext.lock.get():
-            if self.factory in resolved:  # pragma: no cover
-                return resolved[self.factory]
+            if key in resolved:  # pragma: no cover
+                return resolved[key]
 
-            stack = SharedContext.stack.get()
             raw_value = self.factory(**arguments)
             resolved_value = await self._resolve_factory_value(stack, raw_value)
 
-            resolved[self.factory] = resolved_value
+            resolved[key] = resolved_value
             return resolved_value
-
-    async def _resolve_parameters(self) -> dict[str, Any]:
-        stack = SharedContext.stack.get()
-        arguments: dict[str, Any] = {}
-        parameters = get_dependency_parameters(self.factory)
-
-        for parameter, dependency in parameters.items():
-            arguments[parameter] = await stack.enter_async_context(
-                dependency.for_parameter(parameter)
-            )
-
-        return arguments
 
 
 class SharedContext:
@@ -82,9 +84,7 @@ class SharedContext:
         # Shared context managers are cleaned up here
     """
 
-    resolved: ClassVar[ContextVar[dict[DependencyFactory[Any], Any]]] = ContextVar(
-        "shared_resolved"
-    )
+    resolved: ClassVar[ContextVar[dict[CacheKey, Any]]] = ContextVar("shared_resolved")
     lock: ClassVar[ContextVar[asyncio.Lock]] = ContextVar("shared_lock")
     stack: ClassVar[ContextVar[AsyncExitStack]] = ContextVar("shared_stack")
 
@@ -113,14 +113,16 @@ class SharedContext:
 
 
 @overload
-def Shared(factory: Callable[..., AbstractAsyncContextManager[R]]) -> R: ...
+def Shared(
+    factory: Callable[..., AbstractAsyncContextManager[R]], **bindings: Any
+) -> R: ...
 @overload
-def Shared(factory: Callable[..., AbstractContextManager[R]]) -> R: ...
+def Shared(factory: Callable[..., AbstractContextManager[R]], **bindings: Any) -> R: ...
 @overload
-def Shared(factory: Callable[..., Awaitable[R]]) -> R: ...
+def Shared(factory: Callable[..., Awaitable[R]], **bindings: Any) -> R: ...
 @overload
-def Shared(factory: Callable[..., R]) -> R: ...
-def Shared(factory: DependencyFactory[R]) -> R:
+def Shared(factory: Callable[..., R], **bindings: Any) -> R: ...
+def Shared(factory: DependencyFactory[R], **bindings: Any) -> R:
     """Declare an app-scoped dependency shared across all calls.
 
     The factory initializes once within a ``SharedContext`` and the value is
@@ -132,7 +134,10 @@ def Shared(factory: DependencyFactory[R]) -> R:
     - An async generator (async context manager) yielding a value
 
     Context managers are cleaned up when the SharedContext exits.
-    Identity is the factory function — multiple ``Shared(same_factory)``
-    declarations anywhere resolve to the same cached value.
+    With no bindings, all declarations for the same factory share a value.
+    Keyword bindings override the factory's defaults. Two declarations share
+    a value when their factory and bindings match, including the types of
+    the bound values. Pass hashable configuration values. Dependency objects
+    and unhashable values raise TypeError when you declare the dependency.
     """
-    return cast(R, _Shared(factory))
+    return cast(R, _Shared(factory, **bindings))

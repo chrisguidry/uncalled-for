@@ -32,9 +32,49 @@ class _FunctionalDependency(Provider[R]):
     """Base for dependencies that wrap a factory function."""
 
     factory: DependencyFactory[R]
+    bindings: dict[str, Any]
 
-    def __init__(self, factory: DependencyFactory[R]) -> None:
+    def __init__(self, factory: DependencyFactory[R], **bindings: Any) -> None:
         self.factory = factory
+        self.bindings = bindings
+
+    def _cache_key(self) -> CacheKey:
+        if not self.bindings:
+            return self.factory
+
+        return (
+            self.factory,
+            tuple(
+                (name, _binding_key(self.bindings[name], name))
+                for name in sorted(self.bindings)
+            ),
+        )
+
+    async def _resolve_parameters(
+        self,
+        stack: AsyncExitStack,
+    ) -> dict[str, Any]:
+        arguments: dict[str, Any] = {}
+        parameters = get_dependency_parameters(self.factory)
+
+        for parameter, dependency in parameters.items():
+            if parameter in self.bindings:
+                continue
+
+            arguments[parameter] = await stack.enter_async_context(
+                dependency.for_parameter(parameter)
+            )
+
+        for name, value in self.bindings.items():
+            if isinstance(value, Dependency):
+                dependency = cast(Dependency[Any], value)
+                arguments[name] = await stack.enter_async_context(
+                    dependency.for_parameter(name)
+                )
+            else:
+                arguments[name] = value
+
+        return arguments
 
     async def _resolve_factory_value(
         self,
@@ -62,42 +102,6 @@ class _Depends(_FunctionalDependency[R]):
     cache: ClassVar[ContextVar[dict[CacheKey, Any]]] = ContextVar("uncalled_for_cache")
     stack: ClassVar[ContextVar[AsyncExitStack]] = _stack
 
-    bindings: dict[str, Any]
-
-    def __init__(self, factory: DependencyFactory[R], **bindings: Any) -> None:
-        super().__init__(factory)
-        self.bindings = bindings
-
-    def _cache_key(self) -> CacheKey:
-        if not self.bindings:
-            return self.factory
-
-        return (
-            self.factory,
-            tuple(
-                (name, _binding_key(self.bindings[name], name))
-                for name in sorted(self.bindings)
-            ),
-        )
-
-    async def _resolve_parameters(
-        self,
-        function: Callable[..., Any],
-    ) -> dict[str, Any]:
-        stack = self.stack.get()
-        arguments: dict[str, Any] = {}
-        parameters = get_dependency_parameters(function)
-
-        for parameter, dependency in parameters.items():
-            if parameter in self.bindings:
-                continue
-
-            arguments[parameter] = await stack.enter_async_context(
-                dependency.for_parameter(parameter)
-            )
-
-        return arguments
-
     async def __aenter__(self) -> R:
         cache = self.cache.get()
         key = self._cache_key()
@@ -106,16 +110,7 @@ class _Depends(_FunctionalDependency[R]):
             return cast(R, cache[key])
 
         stack = self.stack.get()
-        arguments = await self._resolve_parameters(self.factory)
-
-        for name, value in self.bindings.items():
-            if isinstance(value, Dependency):
-                dependency = cast(Dependency[Any], value)
-                arguments[name] = await stack.enter_async_context(
-                    dependency.for_parameter(name)
-                )
-            else:
-                arguments[name] = value
+        arguments = await self._resolve_parameters(stack)
 
         raw_value = self.factory(**arguments)
         resolved_value = await self._resolve_factory_value(stack, raw_value)
