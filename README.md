@@ -107,6 +107,34 @@ value passes through as it is. A binding replaces the factory parameter's own
 default, which is then never resolved. Two dependencies on the same factory
 share one cached result only when their bindings match.
 
+`Shared` accepts hashable configuration values as keyword bindings. The first
+call opens the resource. Calls in the same `SharedContext` reuse it when the
+factory and bindings match, regardless of keyword order.
+
+```python
+from io import StringIO
+from uncalled_for import Shared, SharedContext, without_dependencies
+
+def report(title: str) -> StringIO:
+    return StringIO(title)
+
+async def read(buffer: StringIO = Shared(report, title="Sales")) -> StringIO:
+    return buffer
+
+async def main() -> None:
+    injected = without_dependencies(read)
+    async with SharedContext():
+        first = await injected()
+        assert first.getvalue() == "Sales"
+        assert await injected() is first
+    assert first.closed
+```
+
+A different title gets its own buffer. Values of different types, such as
+`1` and `True`, also get separate entries. Bindings override defaults.
+Passing an unhashable value or a dependency such as `CallArgument()` or
+`Depends(...)` as a binding raises `TypeError` at declaration time.
+
 ## Install
 
 ```
