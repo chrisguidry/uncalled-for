@@ -29,3 +29,21 @@ like `Depends(get_db)` can look as though calling the function directly
 will open a connection. Include the call through `without_dependencies`
 when the example needs injection. Explain when a resource is created,
 who can reuse it, and what causes it to close.
+
+## Checking the Conda release
+
+Before tagging, confirm that `tests/test_package.py` passed on the target
+commit. It checks the installed package for runtime dependencies. The
+[conda-forge recipe](https://github.com/conda-forge/uncalled-for-feedstock/blob/main/recipe/meta.yaml)
+requires only Python. If that changes, prepare the recipe update before
+releasing. Compare `requires-python` in `pyproject.toml` with `python_min`
+in the [rendered build](https://github.com/conda-forge/uncalled-for-feedstock/blob/main/.ci_support/linux_64_.yaml).
+
+Once the source archive appears on PyPI, conda-forge opens a version PR
+and merges it when CI passes. Check the PR and the published build with
+the release version in place of `X.Y.Z`.
+
+```bash
+gh pr list -R conda-forge/uncalled-for-feedstock
+curl -fsS https://api.anaconda.org/release/conda-forge/uncalled-for/X.Y.Z | jq -r '.distributions[].basename'
+```
