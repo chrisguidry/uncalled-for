@@ -22,14 +22,6 @@ wrapped or bound callables. A `Provider` supplies a parameter value from
 `Annotated` metadata. Other dependencies in metadata wrap the call and
 receive the parameter's value.
 
-## Writing about dependencies
-
-Show the function the developer writes and how to call it. A default
-like `Depends(get_db)` can look as though calling the function directly
-will open a connection. Include the call through `without_dependencies`
-when the example needs injection. Explain when a resource is created,
-who can reuse it, and what causes it to close.
-
 ## Checking the Conda release
 
 Before tagging, confirm that `tests/test_package.py` passed on the target
