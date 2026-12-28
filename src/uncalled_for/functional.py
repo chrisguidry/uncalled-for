@@ -3,23 +3,32 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Awaitable, Callable, Hashable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator, Hashable
 from contextlib import (
     AbstractAsyncContextManager,
     AbstractContextManager,
     AsyncExitStack,
+    asynccontextmanager,
+    contextmanager,
 )
 from contextvars import ContextVar
 from typing import Any, ClassVar, TypeVar, cast, overload
 
 from .base import Dependency, Provider
+from .callables import _is_generator_function
 from .frames import _CallArgument, _stack
 from .introspection import get_dependency_parameters
 
 R = TypeVar("R")
 
 DependencyFactory = Callable[
-    ..., R | Awaitable[R] | AbstractContextManager[R] | AbstractAsyncContextManager[R]
+    ...,
+    R
+    | Awaitable[R]
+    | AbstractContextManager[R]
+    | AbstractAsyncContextManager[R]
+    | Generator[R, Any, Any]
+    | AsyncGenerator[R, Any],
 ]
 
 CacheKey = (
@@ -84,8 +93,22 @@ class _FunctionalDependency(Provider[R]):
             | Awaitable[R]
             | AbstractContextManager[R]
             | AbstractAsyncContextManager[R]
+            | Generator[R, Any, Any]
+            | AsyncGenerator[R, Any]
         ),
     ) -> R:
+        # A generator that an ordinary function returns, such as a generator
+        # expression, is the value itself, so only a generator function's
+        # result is entered.
+        if inspect.isasyncgen(raw_value) and _is_generator_function(self.factory):
+            async_generator = cast(AsyncGenerator[R, Any], raw_value)
+            return await stack.enter_async_context(
+                asynccontextmanager(lambda: async_generator)()
+            )
+        elif inspect.isgenerator(raw_value) and _is_generator_function(self.factory):
+            generator = cast(Generator[R, Any, Any], raw_value)
+            return stack.enter_context(contextmanager(lambda: generator)())
+
         if isinstance(raw_value, AbstractAsyncContextManager):
             return await stack.enter_async_context(raw_value)
         elif isinstance(raw_value, AbstractContextManager):
@@ -168,6 +191,10 @@ def Depends(
     factory: Callable[..., AbstractContextManager[R]], **bindings: Any
 ) -> R: ...
 @overload
+def Depends(factory: Callable[..., AsyncGenerator[R, Any]], **bindings: Any) -> R: ...
+@overload
+def Depends(factory: Callable[..., Generator[R, Any, Any]], **bindings: Any) -> R: ...
+@overload
 def Depends(factory: Callable[..., Awaitable[R]], **bindings: Any) -> R: ...
 @overload
 def Depends(factory: Callable[..., R], **bindings: Any) -> R: ...
@@ -178,10 +205,12 @@ def Depends(factory: DependencyFactory[R], **bindings: Any) -> R:
 
     - A sync function returning a value
     - An async function returning a value
-    - A sync generator (context manager) yielding a value
-    - An async generator (async context manager) yielding a value
+    - A function returning a sync or async context manager
+    - A sync or async generator function that yields a value once
 
-    Context managers get proper enter/exit lifecycle management.
+    Context managers are entered before the call and exited after it. A
+    generator function works the same way, with or without ``@contextmanager``
+    or ``@asynccontextmanager``: code after its ``yield`` runs as cleanup.
 
     Keyword *bindings* supply arguments to the factory from the place that
     declares the dependency. A ``Dependency`` value, such as ``CallArgument()``
