@@ -27,7 +27,9 @@ async def handle_request(db: Connection = Depends(get_db)):
 - The library uses only the standard library, including `AsyncExitStack` and
   `ContextVar` for async dependency resolution.
 - The library enters the sync or async context managers returned by factories
-  and exits them when their resolution scope ends.
+  and exits them when their resolution scope ends. A generator function that
+  yields once works the same way, even without `@contextmanager` or
+  `@asynccontextmanager`.
 - A factory can depend on other factories or reference arguments from the call.
 - A call reuses the result of a `Depends` factory with matching bindings.
   `Shared` reuses a factory's result until its `SharedContext` exits.

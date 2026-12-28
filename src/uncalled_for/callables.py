@@ -57,6 +57,14 @@ def _is_async(function: Callable[..., object]) -> bool:
     return any(inspect.iscoroutinefunction(f) for f in _call_chain(function))
 
 
+def _is_generator_function(function: Callable[..., object]) -> bool:
+    """Whether *function* is, or forwards its call to, a sync or async generator."""
+    return any(
+        inspect.isgeneratorfunction(f) or inspect.isasyncgenfunction(f)
+        for f in _call_chain(function)
+    )
+
+
 def _bound_by_partials(function: Callable[..., object]) -> set[str]:
     """The names of the parameters that the partials along the chain bind.
 

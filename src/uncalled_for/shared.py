@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable, Generator
 from contextlib import (
     AbstractAsyncContextManager,
     AbstractContextManager,
@@ -119,6 +119,10 @@ def Shared(
 @overload
 def Shared(factory: Callable[..., AbstractContextManager[R]], **bindings: Any) -> R: ...
 @overload
+def Shared(factory: Callable[..., AsyncGenerator[R, Any]], **bindings: Any) -> R: ...
+@overload
+def Shared(factory: Callable[..., Generator[R, Any, Any]], **bindings: Any) -> R: ...
+@overload
 def Shared(factory: Callable[..., Awaitable[R]], **bindings: Any) -> R: ...
 @overload
 def Shared(factory: Callable[..., R], **bindings: Any) -> R: ...
@@ -130,10 +134,10 @@ def Shared(factory: DependencyFactory[R], **bindings: Any) -> R:
 
     - A sync function returning a value
     - An async function returning a value
-    - A sync generator (context manager) yielding a value
-    - An async generator (async context manager) yielding a value
+    - A function returning a sync or async context manager
+    - A sync or async generator function that yields a value once
 
-    Context managers are cleaned up when the SharedContext exits.
+    Context managers and generators are cleaned up when the SharedContext exits.
     With no bindings, all declarations for the same factory share a value.
     Keyword bindings override the factory's defaults. Two declarations share
     a value when their factory and bindings match, including the types of
